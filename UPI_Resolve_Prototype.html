@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UPI Resolve — Interactive Prototype</title>
+  <style>
+    :root {
+      --bg-canvas: #eef2f6;
+      --bg-app: #f8fafc;
+      --bg-surface: #ffffff;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --success-fg: #166534;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
+      --pending-fg: #92400e;
+      --pending-bg: #fffbeb;
+      --pending-border: #fde68a;
+      --failed-fg: #991b1b;
+      --failed-bg: #fef2f2;
+      --failed-border: #fecaca;
+      --info-fg: #3730a3;
+      --info-bg: #eef2ff;
+      --info-border: #c7d2fe;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea { font-family: inherit; font-size: 14px; }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+      outline: 2.5px solid #2563eb;
+      outline-offset: 2px;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    svg.ic { display: block; flex-shrink: 0; }
+
+    /* Desktop stage */
+    .stage {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 44px;
+      padding: 20px;
+    }
+
+    .stage.embed { padding: 0; background: var(--bg-app); align-items: stretch; justify-content: center; }
+    .stage.embed .side-guide { display: none !important; }
+    .stage.embed .phone {
+      max-width: 440px;
+      width: 100%;
+      height: 100vh;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .side-guide { width: 300px; display: none; }
+    @media (min-width: 880px) { .side-guide { display: block; } }
+
+    .guide-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 19px;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .guide-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--text-primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .side-guide p { font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); margin: 0 0 12px; }
+    .guide-disclaimer {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+    .side-guide h2 {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 20px 0 8px;
+    }
+    .guide-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+    .guide-jump {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 11px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+    }
+    .guide-jump:hover { border-color: var(--accent); color: var(--accent); }
+    .guide-jump .sub { font-weight: 400; color: var(--text-muted); font-size: 11.5px; }
+
+    /* Mobile frame */
+    .phone {
+      width: 100%;
+      max-width: 400px;
+      height: min(812px, 100vh);
+      background: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    @media (min-width: 520px) {
+      .phone {
+        height: 780px;
+        border-radius: 28px;
+        border: 7px solid #0f172a;
+        box-shadow: 0 18px 44px rgba(15, 23, 42, 0.14);
+      }
+    }
+
+    .proto-strip {
+      background: #0f172a;
+      color: #cbd5e1;
+      font-size: 10.5px;
+      font-weight: 500;
+      text-align: center;
+      padding: 5px 10px;
+      flex-shrink: 0;
+    }
+
+    .app-header {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .header-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .back-btn {
+      width: 40px;
+      height: 40px;
+      margin-left: -10px;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      cursor: pointer;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+    }
+    .back-btn:hover { background: var(--bg-app); }
+    .header-title {
+      font-size: 16.5px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .header-subtitle { font-size: 11.5px; color: var(--text-muted); margin: 1px 0 0; }
+    .demo-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--bg-app);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .app-main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .app-main > * { flex-shrink: 0; }
+
+    .bottom-nav {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      min-height: 48px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .nav-btn[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
+
+    /* Cards & rows */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+    }
+    .card-tight { padding: 11px 13px; }
+    .card-h { font-size: 13.5px; font-weight: 700; margin: 0 0 5px; color: var(--text-primary); }
+    .card-p { font-size: 13px; line-height: 1.5; color: var(--text-secondary); margin: 0; }
+    .subtle-foot { font-size: 11.5px; color: var(--text-muted); line-height: 1.45; margin: 2px 0 0; }
+
+    /* Search & filter */
+    .search-box { position: relative; display: flex; align-items: center; flex-shrink: 0; }
+    .search-box input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 38px 10px 38px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+    .search-icon { position: absolute; left: 12px; color: var(--text-muted); pointer-events: none; display: grid; place-items: center; }
+    .clear-x {
+      position: absolute;
+      right: 4px;
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+    }
+
+    .chips { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; flex-shrink: 0; min-height: 38px; align-items: center; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      min-height: 34px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .chip.active { background: var(--text-primary); border-color: var(--text-primary); color: #fff; }
+
+    .section-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 2px 0 -4px;
+      flex-shrink: 0;
+    }
+
+    /* Transaction list */
+    .txn-list { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+    .txn-item {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 13px;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      cursor: pointer;
+      min-height: 68px;
+      transition: border-color 0.12s;
+    }
+    .txn-item:hover { border-color: var(--border-strong); }
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 12.5px;
+      letter-spacing: 0.02em;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      background: #e2e8f0;
+      color: var(--text-primary);
+      margin-top: 1px;
+    }
+    .avatar.pending { background: var(--pending-bg); color: var(--pending-fg); border: 1px solid var(--pending-border); }
+    .avatar.failed { background: var(--failed-bg); color: var(--failed-fg); border: 1px solid var(--failed-border); }
+    .avatar.completed { background: var(--success-bg); color: var(--success-fg); border: 1px solid var(--success-border); }
+    .avatar.needs_info { background: var(--info-bg); color: var(--info-fg); border: 1px solid var(--info-border); }
+
+    .txn-mid { flex: 1; min-width: 0; }
+    .txn-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .txn-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .txn-tags { display: flex; align-items: center; gap: 7px; margin-top: 7px; flex-wrap: wrap; }
+    .txn-right { text-align: right; flex-shrink: 0; }
+    .txn-amt { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2.5px 8px;
+      border-radius: 999px;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    .badge-pending { background: var(--pending-bg); color: var(--pending-fg); border: 1px solid var(--pending-border); }
+    .badge-failed { background: var(--failed-bg); color: var(--failed-fg); border: 1px solid var(--failed-border); }
+    .badge-completed { background: var(--success-bg); color: var(--success-fg); border: 1px solid var(--success-border); }
+    .badge-needs_info { background: var(--info-bg); color: var(--info-fg); border: 1px solid var(--info-border); }
+    .badge-neutral { background: #f1f5f9; color: var(--text-secondary); border: 1px solid var(--border-strong); }
+    .debit-note { font-size: 11.5px; color: var(--text-secondary); font-weight: 500; }
+
+    /* Hero */
+    .hero-block {
+      text-align: center;
+      padding: 16px 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+    .hero-amt { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin: 9px 0 3px; }
+    .hero-recipient { font-size: 15px; font-weight: 600; }
+    .hero-vpa { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Callouts */
+    .callout {
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+      font-size: 12.8px;
+      line-height: 1.48;
+      border: 1px solid transparent;
+    }
+    .callout-icon { flex-shrink: 0; margin-top: 1px; }
+    .callout-title { font-weight: 700; font-size: 13px; margin-bottom: 2px; }
+    .callout-warn { background: var(--pending-bg); border-color: var(--pending-border); color: var(--pending-fg); }
+    .callout-info { background: var(--info-bg); border-color: var(--info-border); color: var(--info-fg); }
+    .callout-success { background: var(--success-bg); border-color: var(--success-border); color: var(--success-fg); }
+
+    /* Key-value list */
+    .kv-list { display: flex; flex-direction: column; }
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.8px;
+    }
+    .kv-row:first-child { padding-top: 2px; }
+    .kv-row:last-child { border-bottom: none; padding-bottom: 1px; }
+    .kv-key { color: var(--text-secondary); flex-shrink: 0; }
+    .kv-val {
+      color: var(--text-primary);
+      font-weight: 600;
+      text-align: right;
+      word-break: break-word;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+    .copy-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      min-height: 26px;
+      flex-shrink: 0;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 13.8px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--bg-surface); color: var(--text-primary); border-color: var(--border-strong); }
+    .btn-secondary:hover { background: var(--bg-app); }
+    .btn-danger-outline { background: var(--bg-surface); color: var(--failed-fg); border-color: var(--failed-border); }
+    .btn-sm { min-height: 38px; padding: 8px 13px; font-size: 13px; width: auto; }
+    .btn-stack { display: flex; flex-direction: column; gap: 8px; }
+
+    /* Steps & Timeline */
+    .step-list { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); font-size: 12.8px; line-height: 1.52; }
+    .step-list li { margin-bottom: 4px; }
+
+    .timeline { display: flex; flex-direction: column; margin-top: 6px; }
+    .tl-item { display: flex; gap: 11px; position: relative; padding-bottom: 14px; }
+    .tl-item:last-child { padding-bottom: 0; }
+    .tl-item:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      left: 9px;
+      top: 20px;
+      bottom: 0;
+      width: 2px;
+      background: var(--border-strong);
+    }
+    .tl-item.done:not(:last-child)::before { background: var(--accent); }
+    .tl-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      z-index: 1;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .tl-item.done .tl-dot { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .tl-item.current .tl-dot { background: var(--pending-bg); border-color: #d97706; color: var(--pending-fg); }
+    .tl-title { font-size: 13px; font-weight: 700; color: var(--text-primary); }
+    .tl-sub { font-size: 11.8px; color: var(--text-muted); margin-top: 1px; }
+
+    /* Form */
+    .form-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
+    .form-label { font-size: 12.8px; font-weight: 700; color: var(--text-primary); }
+    .form-hint { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; }
+    .form-error { font-size: 12px; font-weight: 600; color: var(--failed-fg); }
+    .form-control {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+    textarea.form-control { min-height: 86px; resize: vertical; line-height: 1.45; }
+    .checkbox-row {
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      padding: 10px 11px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      cursor: pointer;
+    }
+    .checkbox-row input { width: 17px; height: 17px; margin-top: 2px; flex-shrink: 0; accent-color: var(--accent); }
+
+    details.esc-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+    }
+    details.esc-card summary {
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 24px;
+    }
+    details.esc-card summary::after { content: "+"; color: var(--text-muted); font-size: 16px; font-weight: 500; }
+    details.esc-card[open] summary::after { content: "−"; }
+
+    /* Empty / error states */
+    .state-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+    }
+    .state-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: #f1f5f9;
+      color: var(--text-secondary);
+    }
+    .state-icon.warn { background: var(--pending-bg); color: var(--pending-fg); }
+    .state-icon.err { background: var(--failed-bg); color: var(--failed-fg); }
+    .state-icon.info { background: var(--info-bg); color: var(--info-fg); }
+    .state-icon.ok { background: var(--success-bg); color: var(--success-fg); }
+    .state-box h3 { margin: 2px 0 0; font-size: 15.5px; font-weight: 700; }
+    .state-box p { margin: 0; font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+
+    .ref-box {
+      width: 100%;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .ref-num { font-size: 15px; font-weight: 800; color: var(--accent-hover); letter-spacing: 0.01em; }
+
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 10px;
+      z-index: 40;
+    }
+    .modal-sheet {
+      width: 100%;
+      background: var(--bg-surface);
+      border-radius: 18px;
+      padding: 16px 15px;
+      max-height: 90%;
+      overflow-y: auto;
+    }
+    .modal-sheet h3 { margin: 0 0 4px; font-size: 16px; }
+
+    .toast {
+      position: absolute;
+      bottom: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 8px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 50;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .text-link { background: none; border: none; padding: 0; color: var(--accent); font-weight: 600; font-size: 12.5px; cursor: pointer; }
+    .state-grid { display: flex; flex-direction: column; gap: 7px; }
+    .state-trigger {
+      text-align: left;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      min-height: 50px;
+    }
+    .state-trigger:hover { border-color: var(--border-strong); }
+    .state-trigger strong { display: block; font-size: 13px; color: var(--text-primary); }
+    .state-trigger small { display: block; font-size: 11.8px; color: var(--text-muted); margin-top: 1px; }
+    .missing-list { margin: 6px 0 0; padding-left: 17px; font-size: 12.5px; color: var(--info-fg); line-height: 1.48; }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <aside class="side-guide" aria-label="Case study prototype guide">
+      <div class="guide-brand">
+        <span class="guide-logo">₹</span>
+        <span>UPI Resolve</span>
+      </div>
+      <p>Interactive prototype for a student PM case study on unclear UPI payment statuses and complaint tracking.</p>
+      <div class="guide-disclaimer">
+        <strong>Conceptual demo only:</strong> Transactions and complaint reference numbers are simulated in your browser. This is not connected to NPCI, RBI, banks, or any live UPI app. Official RBI rules are shown only as context.
+      </div>
+
+      <h2>Jump to a scenario</h2>
+      <ul class="guide-list">
+        <li><button class="guide-jump" data-jump="details:TXN26122901"><span>1. Pending (debited)</span><span class="sub">₹1,450 · P2M</span></button></li>
+        <li><button class="guide-jump" data-jump="details:TXN26122902"><span>2. Failed (debited)</span><span class="sub">₹2,500 · P2P</span></button></li>
+        <li><button class="guide-jump" data-jump="details:TXN26122804"><span>3. Open ticket guard</span><span class="sub">Duplicate check</span></button></li>
+        <li><button class="guide-jump" data-jump="details:TXN26122803"><span>4. Incomplete record</span><span class="sub">Missing UTR</span></button></li>
+        <li><button class="guide-jump" data-jump="details:TXN26122705"><span>5. Failed (not debited)</span><span class="sub">Safe to retry</span></button></li>
+        <li><button class="guide-jump" data-jump="complaints"><span>6. Complaint tracker</span><span class="sub">Ref # lookup</span></button></li>
+        <li><button class="guide-jump" data-jump="states"><span>7. Error & empty states</span><span class="sub">All 6 cases</span></button></li>
+      </ul>
+    </aside>
+
+    <div class="phone" role="application" aria-label="UPI Resolve Mobile Prototype">
+      <div class="proto-strip">Conceptual prototype · Simulated data · Not linked to banks or NPCI</div>
+
+      <header class="app-header" id="app-header"></header>
+      <main class="app-main" id="app-main" tabindex="-1"></main>
+
+      <nav class="bottom-nav" aria-label="Primary navigation">
+        <button class="nav-btn" data-nav="history" id="nav-history">
+          <svg class="ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+          <span>History</span>
+        </button>
+        <button class="nav-btn" data-nav="complaints" id="nav-complaints">
+          <svg class="ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>
+          <span>Complaints</span>
+        </button>
+        <button class="nav-btn" data-nav="states" id="nav-states">
+          <svg class="ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+          <span>States</span>
+        </button>
+      </nav>
+
+      <div id="modal-root"></div>
+      <div id="toast-root" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "upi_resolve_complaints_v1";
+
+      const ICONS = {
+        back: `<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`,
+        search: `<svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`,
+        close: `<svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>`,
+        warn: `<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>`,
+        info: `<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>`,
+        check: `<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>`,
+        clock: `<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+        inbox: `<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z"/></svg>`,
+        arrowRight: `<svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`
+      };
+
+      const DEFAULT_TRANSACTIONS = [
+        {
+          id: "TXN26122901",
+          initials: "FM",
+          utr: "636412984512",
+          recipient: "FreshMart Groceries",
+          vpa: "freshmart@okaxis",
+          type: "P2M",
+          amount: 1450.00,
+          date: "29 Dec 2026, 9:12 PM",
+          account: "HDFC Bank •••• 4821",
+          status: "pending",
+          debitStatus: "debited",
+          missingFields: []
+        },
+        {
+          id: "TXN26122902",
+          initials: "RV",
+          utr: "636409871234",
+          recipient: "Rohan Verma",
+          vpa: "rohan.v@ybl",
+          type: "P2P",
+          amount: 2500.00,
+          date: "29 Dec 2026, 6:40 PM",
+          account: "ICICI Bank •••• 1094",
+          status: "failed",
+          debitStatus: "debited",
+          missingFields: []
+        },
+        {
+          id: "TXN26122803",
+          initials: "KE",
+          utr: null,
+          recipient: "Kiran Electric Co.",
+          vpa: "kiranelectric@oksbi",
+          type: "P2M",
+          amount: 3200.00,
+          date: "28 Dec 2026, 2:15 PM",
+          account: "SBI •••• 7732",
+          status: "needs_info",
+          debitStatus: "unknown",
+          missingFields: [
+            "12-digit Bank Reference (UTR / RRN)",
+            "Bank debit confirmation",
+            "Receiver bank response"
+          ]
+        },
+        {
+          id: "TXN26122804",
+          initials: "MT",
+          utr: "636384512098",
+          recipient: "Metro Transit Card",
+          vpa: "metro.recharge@paytm",
+          type: "P2M",
+          amount: 800.00,
+          date: "28 Dec 2026, 10:05 AM",
+          account: "HDFC Bank •••• 4821",
+          status: "failed",
+          debitStatus: "debited",
+          missingFields: []
+        },
+        {
+          id: "TXN26122705",
+          initials: "AI",
+          utr: null,
+          recipient: "Ananya Iyer",
+          vpa: "ananya.iyer@okhdfcbank",
+          type: "P2P",
+          amount: 650.00,
+          date: "27 Dec 2026, 8:22 PM",
+          account: "ICICI Bank •••• 1094",
+          status: "failed",
+          debitStatus: "not_debited",
+          missingFields: []
+        },
+        {
+          id: "TXN26122606",
+          initials: "CP",
+          utr: "636211093341",
+          recipient: "Chai Point Indiranagar",
+          vpa: "chaipoint@icici",
+          type: "P2M",
+          amount: 185.00,
+          date: "26 Dec 2026, 5:48 PM",
+          account: "HDFC Bank •••• 4821",
+          status: "completed",
+          debitStatus: "debited",
+          missingFields: []
+        }
+      ];
+
+      const DEFAULT_COMPLAINTS = [
+        {
+          ref: "UPI-RES-2026-1042",
+          txnId: "TXN26122804",
+          recipient: "Metro Transit Card",
+          amount: 800.00,
+          category: "Failed payment not reversed",
+          description: "Debit SMS received from HDFC Bank, but metro recharge failed and the amount has not returned yet.",
+          debitConfirmedByUser: true,
+          status: "Under Review",
+          submittedAt: "28 Dec 2026, 11:30 AM",
+          updatedAt: "29 Dec 2026, 10:15 AM",
+          notes: "Simulated update: ticket recorded locally with transaction details. In a real UPI app, updates would come from the PSP bank and NPCI UDIR.",
+          timeline: [
+            { label: "Submitted", sub: "28 Dec 2026, 11:30 AM", state: "done" },
+            { label: "Under Review", sub: "29 Dec 2026, 10:15 AM · Simulated", state: "current" },
+            { label: "Bank / PSP check", sub: "Needs live partner integration", state: "upcoming" },
+            { label: "Resolved", sub: "Final bank confirmation pending", state: "upcoming" }
+          ]
+        }
+      ];
+
+      function loadComplaints() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch (_) {}
+        return JSON.parse(JSON.stringify(DEFAULT_COMPLAINTS));
+      }
+
+      function saveComplaints() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.complaints)); } catch (_) {}
+      }
+
+      const state = {
+        screen: "history",
+        historyStack: [],
+        search: "",
+        filter: "all",
+        complaintSearch: "",
+        selectedTxnId: null,
+        selectedComplaintRef: null,
+        errorPreviewKey: null,
+        emptyHistoryDemo: false,
+        simulateSubmitFail: false,
+        lastCreatedRef: null,
+        draft: {
+          category: "Money debited, receiver didn't get it",
+          description: "",
+          debitConfirmed: false,
+          error: ""
+        },
+        complaints: loadComplaints(),
+        modal: null,
+        lastFocused: null
+      };
+
+      const inr = new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR",
+        minimumFractionDigits: 2
+      });
+      const formatINR = v => inr.format(v);
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function statusMeta(status) {
+        if (status === "pending") return { label: "Pending", sym: "●", cls: "badge-pending" };
+        if (status === "failed") return { label: "Failed", sym: "×", cls: "badge-failed" };
+        if (status === "completed") return { label: "Completed", sym: "✓", cls: "badge-completed" };
+        if (status === "needs_info") return { label: "Needs Info", sym: "?", cls: "badge-needs_info" };
+        return { label: "Unknown", sym: "?", cls: "badge-neutral" };
+      }
+
+      const debitLabel = s =>
+        s === "debited" ? "Debited from your bank account"
+        : s === "not_debited" ? "Not debited (no money left account)"
+        : "Could not confirm — check bank SMS or statement";
+
+      const debitShort = s =>
+        s === "debited" ? "Debit confirmed"
+        : s === "not_debited" ? "Not debited"
+        : "Debit unconfirmed";
+
+      const findTxn = id => DEFAULT_TRANSACTIONS.find(t => t.id === id) || null;
+      const findComplaint = ref => state.complaints.find(c => c.ref === ref) || null;
+      const findOpenComplaintForTxn = id => state.complaints.find(c => c.txnId === id && c.status !== "Resolved") || null;
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const root = document.getElementById("toast-root");
+        root.innerHTML = `<div class="toast">${escapeHtml(msg)}</div>`;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { root.innerHTML = ""; }, 2200);
+      }
+
+      function copyText(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(`${label} copied`))
+            .catch(() => showToast(`Copy: ${text}`));
+        } else {
+          showToast(`Selected: ${text}`);
+        }
+      }
+
+      function setHashFromState() {
+        let h = `#${state.screen}`;
+        if (["details", "guidance", "complaint"].includes(state.screen) && state.selectedTxnId) {
+          h = `#${state.screen}:${state.selectedTxnId}`;
+        } else if (state.screen === "complaint_detail" && state.selectedComplaintRef) {
+          h = `#complaint_detail:${state.selectedComplaintRef}`;
+        } else if (state.screen === "error_preview" && state.errorPreviewKey) {
+          h = `#error:${state.errorPreviewKey}`;
+        }
+        try { history.replaceState(null, "", h + (window.location.search || "")); } catch (_) {}
+      }
+
+      function navigate(screen, opts = {}) {
+        if (!opts.replace && state.screen !== screen) {
+          state.historyStack.push({
+            screen: state.screen,
+            selectedTxnId: state.selectedTxnId,
+            selectedComplaintRef: state.selectedComplaintRef,
+            errorPreviewKey: state.errorPreviewKey
+          });
+        }
+        state.screen = screen;
+        if (opts.selectedTxnId !== undefined) state.selectedTxnId = opts.selectedTxnId;
+        if (opts.selectedComplaintRef !== undefined) state.selectedComplaintRef = opts.selectedComplaintRef;
+        if (opts.errorPreviewKey !== undefined) state.errorPreviewKey = opts.errorPreviewKey;
+        if (opts.resetStack) state.historyStack = [];
+        state.modal = null;
+        if (!opts.skipHash) setHashFromState();
+        render();
+        const mainEl = document.getElementById("app-main");
+        if (mainEl) mainEl.scrollTop = 0;
+      }
+
+      function goBack() {
+        const prev = state.historyStack.pop();
+        if (prev) {
+          state.screen = prev.screen;
+          state.selectedTxnId = prev.selectedTxnId;
+          state.selectedComplaintRef = prev.selectedComplaintRef;
+          state.errorPreviewKey = prev.errorPreviewKey;
+          state.modal = null;
+          setHashFromState();
+          render();
+        } else {
+          navigate("history", { resetStack: true });
+        }
+      }
+
+      function openComplaintFlow(txnId) {
+        const existing = findOpenComplaintForTxn(txnId);
+        state.selectedTxnId = txnId;
+        if (existing) {
+          navigate("error_preview", { errorPreviewKey: "duplicate" });
+          return;
+        }
+        const txn = findTxn(txnId);
+        state.draft = {
+          category: txn && txn.status === "pending" ? "Payment stuck on Pending"
+            : txn && txn.status === "needs_info" ? "Missing details / Other"
+            : txn && txn.status === "failed" ? "Failed payment not reversed"
+            : "Money debited, receiver didn't get it",
+          description: "",
+          debitConfirmed: Boolean(txn && txn.debitStatus === "debited"),
+          error: ""
+        };
+        navigate("complaint");
+      }
+
+      function closeModal() {
+        state.modal = null;
+        renderModal();
+        if (state.lastFocused && typeof state.lastFocused.focus === "function") {
+          state.lastFocused.focus();
+        }
+      }
+
+      function nowStamp() {
+        return new Date().toLocaleString("en-IN", {
+          day: "2-digit", month: "short", year: "numeric",
+          hour: "numeric", minute: "2-digit", hour12: true
+        });
+      }
+
+      function generateRef() {
+        return `UPI-RES-2026-${1043 + state.complaints.length}`;
+      }
+
+      function getGuidance(txn) {
+        const isP2P = txn.type === "P2P";
+        const tatLine = isP2P
+          ? "T+1 calendar day (next calendar day) for failed person-to-person (P2P) UPI transfers."
+          : "T+5 calendar days for failed merchant (P2M) UPI payments.";
+
+        if (txn.status === "pending") {
+          return {
+            meaning: "Your payment is still waiting for final confirmation between your bank and the receiver's bank.",
+            steps: [
+              "Do not pay again yet, or you could be charged twice.",
+              "Ask the receiver to check their app or bank statement once.",
+              "Check your bank SMS or mobile banking app to confirm whether money left."
+            ],
+            actionNeeded: "Wait before taking action",
+            actionTone: "callout-warn",
+            actionIcon: ICONS.clock,
+            whenCheck: `Check back later. If it turns Failed and does not reverse, official RBI outer limits apply (${tatLine})`,
+            showRbi: true
+          };
+        }
+        if (txn.status === "failed" && txn.debitStatus === "debited") {
+          return {
+            meaning: "This payment failed even though your bank account shows a debit. Banks normally reverse failed debits automatically.",
+            steps: [
+              "Keep the Transaction ID and 12-digit UTR handy.",
+              "Watch your bank statement for a reversal entry (often marked UPI-REV).",
+              "Avoid paying again immediately unless you are okay waiting for this reversal."
+            ],
+            actionNeeded: "Monitor bank statement; complain if overdue",
+            actionTone: "callout-warn",
+            actionIcon: ICONS.clock,
+            whenCheck: `Official outer limit: ${tatLine}`,
+            showRbi: true
+          };
+        }
+        if (txn.status === "failed" && txn.debitStatus === "not_debited") {
+          return {
+            meaning: "The payment failed before money left your account, so there is no refund to wait for.",
+            steps: [
+              "Check your bank SMS inbox once just to be sure.",
+              "Retry with a steady internet connection, or try another linked bank account."
+            ],
+            actionNeeded: "No complaint needed — safe to retry",
+            actionTone: "callout-success",
+            actionIcon: ICONS.check,
+            whenCheck: "No waiting period applies when nothing was debited.",
+            showRbi: false
+          };
+        }
+        if (txn.status === "completed") {
+          return {
+            meaning: "This record shows the payment went through successfully.",
+            steps: [
+              "Share the 12-digit UTR with the receiver so they can check their bank statement.",
+              "If they still confirm non-receipt after checking, raise a complaint with the UTR."
+            ],
+            actionNeeded: "Verify with the receiver first",
+            actionTone: "callout-success",
+            actionIcon: ICONS.check,
+            whenCheck: "No waiting period needed.",
+            showRbi: false
+          };
+        }
+        return {
+          meaning: "This record is incomplete—likely due to a network timeout or delayed bank update.",
+          steps: [
+            "Open your bank SMS inbox or bank app to check if money was debited.",
+            "Note the exact amount, timestamp, and 12-digit UTR if visible.",
+            "Only submit a manual inquiry or contact your bank after checking those details."
+          ],
+          actionNeeded: "Check bank SMS or statement first",
+          actionTone: "callout-info",
+          actionIcon: ICONS.info,
+          whenCheck: "Gather details now before retrying or complaining.",
+          showRbi: true
+        };
+      }
+
+      function renderHeader() {
+        const el = document.getElementById("app-header");
+        const titles = {
+          history: ["Payment History", "UPI Resolve · Tap a payment for help", false],
+          details: ["Transaction Details", "Payment and debit breakdown", true],
+          guidance: ["Resolution Guidance", "What this status means", true],
+          complaint: ["Raise a Complaint", "Simulated local ticket", true],
+          complaint_success: ["Complaint Recorded", "Prototype simulation", false],
+          complaints: ["Complaints", "Reference number tracking", false],
+          complaint_detail: ["Complaint Status", "Simulated timeline", true],
+          states: ["Error & Empty States", "All 6 recovery screens", false],
+          error_preview: ["State Preview", "Recovery view", true]
+        };
+        const [title, sub, showBack] = titles[state.screen] || titles.history;
+        el.innerHTML = `
+          <div class="header-left">
+            ${showBack ? `<button class="back-btn" id="btn-back" aria-label="Go back">${ICONS.back}</button>` : ""}
+            <div style="min-width:0">
+              <h1 class="header-title">${escapeHtml(title)}</h1>
+              <p class="header-subtitle">${escapeHtml(sub)}</p>
+            </div>
+          </div>
+          <span class="demo-tag">Demo</span>
+        `;
+        const b = document.getElementById("btn-back");
+        if (b) b.addEventListener("click", goBack);
+      }
+
+      function renderNav() {
+        const activeTab =
+          ["history", "details", "guidance", "complaint", "complaint_success"].includes(state.screen) ? "history"
+          : ["complaints", "complaint_detail"].includes(state.screen) ? "complaints"
+          : "states";
+        document.querySelectorAll(".nav-btn").forEach(btn => {
+          if (btn.dataset.nav === activeTab) btn.setAttribute("aria-current", "page");
+          else btn.removeAttribute("aria-current");
+        });
+      }
+
+      function renderHistory(main) {
+        const baseList = state.emptyHistoryDemo ? [] : DEFAULT_TRANSACTIONS;
+        const q = state.search.trim().toLowerCase();
+        const filtered = baseList.filter(t => {
+          const matchStatus = state.filter === "all" || t.status === state.filter;
+          const matchQ = !q ||
+            t.recipient.toLowerCase().includes(q) ||
+            t.vpa.toLowerCase().includes(q) ||
+            t.id.toLowerCase().includes(q) ||
+            (t.utr && t.utr.toLowerCase().includes(q));
+          return matchStatus && matchQ;
+        });
+
+        const chips = [["all","All"],["pending","Pending"],["failed","Failed"],["needs_info","Needs Info"],["completed","Completed"]];
+
+        main.innerHTML = `
+          <div class="search-box">
+            <span class="search-icon">${ICONS.search}</span>
+            <input type="text" id="txn-search" placeholder="Search name, UPI ID, or Txn ID" value="${escapeHtml(state.search)}" aria-label="Search transactions" />
+            ${state.search ? `<button class="clear-x" id="clear-search" aria-label="Clear search">${ICONS.close}</button>` : ""}
+          </div>
+
+          <div class="chips" role="tablist" aria-label="Filter by status">
+            ${chips.map(([k, lbl]) => `
+              <button class="chip ${state.filter === k ? "active" : ""}" data-filter="${k}" role="tab" aria-selected="${state.filter === k}">${lbl}</button>
+            `).join("")}
+          </div>
+
+          <div class="section-label">
+            <span>Recent (${filtered.length})</span>
+            ${state.emptyHistoryDemo ? `<button class="text-link" id="restore-demo">Restore</button>` : ""}
+          </div>
+
+          <div class="txn-list">
+            ${state.emptyHistoryDemo ? `
+              <div class="state-box">
+                <div class="state-icon">${ICONS.inbox}</div>
+                <h3>No transactions to show yet</h3>
+                <p>When you make UPI payments, they will appear here with status updates and help options.</p>
+                <button class="btn btn-primary btn-sm" id="restore-demo-btn">Restore demo data</button>
+              </div>
+            ` : filtered.length === 0 ? `
+              <div class="state-box">
+                <div class="state-icon">${ICONS.search}</div>
+                <h3>We couldn't find this transaction</h3>
+                <p>Check the spelling, name, or Transaction ID. If you just paid, check your bank SMS for the latest status.</p>
+                <button class="btn btn-secondary btn-sm" id="reset-filters-btn">Clear search & filters</button>
+              </div>
+            ` : filtered.map(t => {
+              const m = statusMeta(t.status);
+              const openComp = findOpenComplaintForTxn(t.id);
+              return `
+                <button class="txn-item" data-txn="${t.id}">
+                  <div class="avatar ${t.status}" aria-hidden="true">${escapeHtml(t.initials)}</div>
+                  <div class="txn-mid">
+                    <div class="txn-name">${escapeHtml(t.recipient)}</div>
+                    <div class="txn-meta">${escapeHtml(t.date)} · ${t.type === "P2M" ? "Merchant" : "Person"}</div>
+                    <div class="txn-tags">
+                      <span class="badge ${m.cls}">${m.sym} ${m.label}</span>
+                      <span class="debit-note">${escapeHtml(debitShort(t.debitStatus))}</span>
+                      ${openComp ? `<span class="badge badge-neutral">Ticket open</span>` : ""}
+                    </div>
+                  </div>
+                  <div class="txn-right"><div class="txn-amt tabular">${formatINR(t.amount)}</div></div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+          <p class="subtle-foot" style="text-align:center">Fictional sample data for portfolio demonstration only.</p>
+        `;
+
+        const sInput = document.getElementById("txn-search");
+        sInput.addEventListener("input", e => {
+          state.search = e.target.value;
+          const pos = e.target.selectionStart;
+          render();
+          const next = document.getElementById("txn-search");
+          if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+        });
+        const cx = document.getElementById("clear-search");
+        if (cx) cx.addEventListener("click", () => { state.search = ""; render(); });
+        main.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => { state.filter = c.dataset.filter; render(); }));
+        main.querySelectorAll(".txn-item").forEach(item => item.addEventListener("click", () => navigate("details", { selectedTxnId: item.dataset.txn })));
+        const rf = document.getElementById("reset-filters-btn");
+        if (rf) rf.addEventListener("click", () => { state.search = ""; state.filter = "all"; render(); });
+        ["restore-demo", "restore-demo-btn"].forEach(id => {
+          const b = document.getElementById(id);
+          if (b) b.addEventListener("click", () => { state.emptyHistoryDemo = false; render(); });
+        });
+      }
+
+      function renderDetails(main) {
+        const txn = findTxn(state.selectedTxnId);
+        if (!txn) { renderErrorCard(main, "txn_not_found"); return; }
+        const m = statusMeta(txn.status);
+        const showWarn = txn.status === "pending" || (txn.status === "failed" && txn.debitStatus === "debited");
+        const existing = findOpenComplaintForTxn(txn.id);
+
+        main.innerHTML = `
+          <div class="hero-block">
+            <span class="badge ${m.cls}">${m.sym} ${m.label}</span>
+            <div class="hero-amt tabular">${formatINR(txn.amount)}</div>
+            <div class="hero-recipient">${escapeHtml(txn.recipient)}</div>
+            <div class="hero-vpa">${escapeHtml(txn.vpa)} · ${txn.type === "P2M" ? "Merchant payment (P2M)" : "Person-to-person (P2P)"}</div>
+          </div>
+
+          ${showWarn ? `
+            <div class="callout callout-warn" role="alert">
+              <span class="callout-icon">${ICONS.warn}</span>
+              <div>
+                <div class="callout-title">Wait before paying again</div>
+                <div>${txn.debitStatus === "debited"
+                  ? "Your bank record shows this amount was debited. Paying again now could charge you twice."
+                  : "Wait for this status to settle or check your bank SMS before paying again."}</div>
+              </div>
+            </div>
+          ` : ""}
+
+          ${txn.status === "needs_info" ? `
+            <div class="callout callout-info">
+              <span class="callout-icon">${ICONS.info}</span>
+              <div>
+                <div class="callout-title">Some transaction details are unavailable</div>
+                <div>We could not retrieve the fields below. Check your bank SMS or statement before paying again or complaining.</div>
+                <ul class="missing-list">${txn.missingFields.map(f => `<li>${escapeHtml(f)}</li>`).join("")}</ul>
+              </div>
+            </div>
+          ` : ""}
+
+          ${existing ? `
+            <div class="callout callout-info">
+              <span class="callout-icon">${ICONS.info}</span>
+              <div>
+                <div class="callout-title">Open complaint on this payment</div>
+                <div>Ref <strong class="tabular">${escapeHtml(existing.ref)}</strong> (${escapeHtml(existing.status)}) is already open.</div>
+              </div>
+            </div>
+          ` : ""}
+
+          <div class="card">
+            <h2 class="card-h" style="margin-bottom:6px">Payment breakdown</h2>
+            <div class="kv-list">
+              <div class="kv-row"><span class="kv-key">Payment status</span><span class="kv-val">${m.label}</span></div>
+              <div class="kv-row"><span class="kv-key">Bank debit status</span><span class="kv-val">${escapeHtml(debitLabel(txn.debitStatus))}</span></div>
+              <div class="kv-row"><span class="kv-key">Bank account</span><span class="kv-val">${escapeHtml(txn.account)}</span></div>
+              <div class="kv-row"><span class="kv-key">Date & time</span><span class="kv-val tabular">${escapeHtml(txn.date)}</span></div>
+              <div class="kv-row"><span class="kv-key">Transaction ID</span><span class="kv-val tabular">${escapeHtml(txn.id)} <button class="copy-btn" data-copy="${escapeHtml(txn.id)}" data-label="Transaction ID">Copy</button></span></div>
+              <div class="kv-row"><span class="kv-key">UTR (12-digit ref)</span><span class="kv-val tabular">${txn.utr ? `${escapeHtml(txn.utr)} <button class="copy-btn" data-copy="${escapeHtml(txn.utr)}" data-label="UTR">Copy</button>` : `<span style="color:var(--text-muted);font-weight:500">Unavailable</span>`}</span></div>
+            </div>
+          </div>
+
+          <div class="btn-stack">
+            <button class="btn btn-primary" id="btn-get-help">Get help</button>
+            ${existing
+              ? `<button class="btn btn-secondary" id="btn-track-existing">Track existing complaint</button>`
+              : `<button class="btn btn-secondary" id="btn-raise-complaint">Raise a complaint</button>`}
+          </div>
+          <p class="subtle-foot">Debit status appears only when supported by the sample record. Always confirm final balance in your bank app.</p>
+        `;
+
+        bindCopyButtons(main);
+        document.getElementById("btn-get-help").addEventListener("click", () => navigate("guidance"));
+        const rc = document.getElementById("btn-raise-complaint");
+        if (rc) rc.addEventListener("click", () => openComplaintFlow(txn.id));
+        const te = document.getElementById("btn-track-existing");
+        if (te) te.addEventListener("click", () => navigate("complaint_detail", { selectedComplaintRef: existing.ref }));
+      }
+
+      function renderGuidance(main) {
+        const txn = findTxn(state.selectedTxnId);
+        if (!txn) { renderErrorCard(main, "txn_not_found"); return; }
+        const m = statusMeta(txn.status);
+        const g = getGuidance(txn);
+        const existing = findOpenComplaintForTxn(txn.id);
+
+        main.innerHTML = `
+          <div class="card card-tight" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <div style="min-width:0">
+              <span class="badge ${m.cls}">${m.sym} ${m.label}</span>
+              <div style="font-size:13.5px;font-weight:700;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(txn.recipient)}</div>
+            </div>
+            <div class="txn-amt tabular">${formatINR(txn.amount)}</div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-h">What this status means</h2>
+            <p class="card-p">${escapeHtml(g.meaning)}</p>
+          </div>
+
+          <div class="card">
+            <h2 class="card-h">What to do next</h2>
+            <ol class="step-list">${g.steps.map(s => `<li>${escapeHtml(s)}</li>`).join("")}</ol>
+          </div>
+
+          <div class="callout ${g.actionTone}">
+            <span class="callout-icon">${g.actionIcon}</span>
+            <div>
+              <div class="callout-title">${escapeHtml(g.actionNeeded)}</div>
+              <div>${escapeHtml(g.whenCheck)}</div>
+            </div>
+          </div>
+
+          ${g.showRbi ? `
+            <div class="card" style="background:var(--accent-soft);border-color:var(--accent-border)">
+              <h2 class="card-h" style="color:var(--accent-hover)">Official RBI rules (context)</h2>
+              <p class="card-p" style="color:#1e3a8a">
+                Under <strong>RBI (Digital Payments – Customer Protection) Directions, 2026</strong> (<code>RBI/DPSS/2026-27/484</code>, 24 Dec 2026; consolidates earlier 2019 TAT rules), failed UPI transactions not caused by the customer carry outer limits of <strong>T+1 calendar day (P2P)</strong> and <strong>T+5 calendar days (P2M)</strong>, with ₹100/day automatic compensation beyond TAT.
+              </p>
+              <p class="subtle-foot" style="color:#1e40af;margin-top:6px">These are official outer limits for banks, not a refund guarantee from this prototype.</p>
+            </div>
+          ` : ""}
+
+          <details class="esc-card">
+            <summary>Bank, NPCI & RBI escalation steps</summary>
+            <ol class="step-list" style="margin-top:8px">
+              <li><strong>UPI app first:</strong> Raise the issue inside the app used for payment (runs over NPCI UDIR).</li>
+              <li><strong>Your bank:</strong> Share Txn ID <code>${escapeHtml(txn.id)}</code> and your 12-digit UTR with official bank support.</li>
+              <li><strong>NPCI support:</strong> Check <strong>MyUPI</strong> (supported channels) or the Dispute Redressal Mechanism on <strong>npci.org.in</strong>.</li>
+              <li><strong>RBI Ombudsman:</strong> Escalate at <strong>cms.rbi.org.in</strong> if unresolved after 30 days.</li>
+              <li><strong>Suspected fraud only:</strong> Call <strong>1930</strong> or report at <strong>cybercrime.gov.in</strong> right away.</li>
+            </ol>
+          </details>
+
+          <div class="btn-stack">
+            ${existing
+              ? `<button class="btn btn-primary" id="g-track">Track existing complaint</button>`
+              : `<button class="btn btn-primary" id="g-complain">${txn.status === "needs_info" ? "Submit manual inquiry" : "Raise a complaint"}</button>`}
+            <button class="btn btn-secondary" id="g-copy-summary">Copy summary for bank</button>
+          </div>
+        `;
+
+        const gc = document.getElementById("g-complain");
+        if (gc) gc.addEventListener("click", () => openComplaintFlow(txn.id));
+        const gt = document.getElementById("g-track");
+        if (gt) gt.addEventListener("click", () => navigate("complaint_detail", { selectedComplaintRef: existing.ref }));
+        document.getElementById("g-copy-summary").addEventListener("click", () => {
+          copyText(`UPI Issue | ${txn.recipient} | ${formatINR(txn.amount)} | Date: ${txn.date} | Txn ID: ${txn.id} | UTR: ${txn.utr || "Unavailable"} | Status: ${m.label}`, "Summary");
+        });
+      }
+
+      function renderComplaintForm(main) {
+        const txn = findTxn(state.selectedTxnId) || DEFAULT_TRANSACTIONS[0];
+        const m = statusMeta(txn.status);
+        const categories = [
+          "Money debited, receiver didn't get it",
+          "Payment stuck on Pending",
+          "Failed payment not reversed",
+          "Paid twice by mistake",
+          "Missing details / Other"
+        ];
+
+        main.innerHTML = `
+          <div class="callout callout-info">
+            <span class="callout-icon">${ICONS.info}</span>
+            <div>Submitting saves a <strong>simulated</strong> reference number in your browser only. Nothing is sent to a bank or NPCI.</div>
+          </div>
+
+          <div class="card card-tight">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+              <span class="form-label">Selected payment</span>
+              <button class="text-link" id="btn-change-txn">Change</button>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+              <div>
+                <div style="font-weight:700;font-size:13.8px">${escapeHtml(txn.recipient)}</div>
+                <div class="txn-meta tabular">${escapeHtml(txn.date)} · ${escapeHtml(txn.id)}</div>
+                <span class="badge ${m.cls}" style="margin-top:6px">${m.sym} ${m.label}</span>
+              </div>
+              <div class="txn-amt tabular">${formatINR(txn.amount)}</div>
+            </div>
+          </div>
+
+          ${txn.status === "needs_info" ? `
+            <div class="callout callout-warn">
+              <span class="callout-icon">${ICONS.warn}</span>
+              <div>Because details are missing, a real bank would ask for your <strong>SMS debit alert or 12-digit UTR</strong> to trace this.</div>
+            </div>
+          ` : ""}
+
+          <form id="complaint-form" novalidate class="card">
+            <div class="form-group">
+              <label class="form-label" for="issue-cat">What went wrong?</label>
+              <select id="issue-cat" class="form-control">
+                ${categories.map(c => `<option value="${escapeHtml(c)}" ${state.draft.category === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="checkbox-row" for="debit-check">
+                <input type="checkbox" id="debit-check" ${state.draft.debitConfirmed ? "checked" : ""} />
+                <span>My bank SMS or statement confirms the amount was debited.</span>
+              </label>
+            </div>
+
+            <div class="form-group" style="margin-bottom:4px">
+              <label class="form-label" for="issue-desc">Short description</label>
+              <textarea id="issue-desc" class="form-control" placeholder="e.g., Paid at the counter, SMS showed debit, shopkeeper did not get confirmation.">${escapeHtml(state.draft.description)}</textarea>
+              <span class="form-hint">At least 10 characters. Never enter your UPI PIN, OTP, or password.</span>
+              ${state.draft.error ? `<span class="form-error" role="alert">${escapeHtml(state.draft.error)}</span>` : ""}
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="margin-top:10px">Review complaint</button>
+          </form>
+        `;
+
+        document.getElementById("btn-change-txn").addEventListener("click", e => {
+          state.lastFocused = e.currentTarget;
+          state.modal = "pick_txn";
+          renderModal();
+        });
+        document.getElementById("issue-cat").addEventListener("change", e => { state.draft.category = e.target.value; });
+        document.getElementById("debit-check").addEventListener("change", e => { state.draft.debitConfirmed = e.target.checked; });
+        document.getElementById("issue-desc").addEventListener("input", e => {
+          state.draft.description = e.target.value;
+          if (state.draft.error && e.target.value.trim().length >= 10) {
+            state.draft.error = "";
+            const err = main.querySelector(".form-error");
+            if (err) err.remove();
+          }
+        });
+        document.getElementById("complaint-form").addEventListener("submit", e => {
+          e.preventDefault();
+          if (findOpenComplaintForTxn(txn.id)) {
+            navigate("error_preview", { errorPreviewKey: "duplicate" });
+            return;
+          }
+          if (state.draft.description.trim().length < 10) {
+            state.draft.error = "Please write at least 10 characters so the issue is clear.";
+            render();
+            return;
+          }
+          state.draft.error = "";
+          state.lastFocused = e.submitter || main.querySelector("button[type=submit]");
+          state.modal = "confirm_complaint";
+          renderModal();
+        });
+      }
+
+      function renderComplaintSuccess(main) {
+        const comp = findComplaint(state.lastCreatedRef);
+        main.innerHTML = `
+          <div class="state-box">
+            <div class="state-icon ok">${ICONS.check}</div>
+            <span class="badge badge-neutral">Prototype simulation</span>
+            <h3>Simulated complaint saved</h3>
+            <p>Keep this reference number to view status updates in the Complaints tab.</p>
+            <div class="ref-box">
+              <div style="text-align:left">
+                <div style="font-size:11px;color:var(--text-secondary);font-weight:600">Reference number</div>
+                <div class="ref-num tabular">${escapeHtml(comp ? comp.ref : "UPI-RES-2026-1043")}</div>
+              </div>
+              <button class="copy-btn" data-copy="${escapeHtml(comp ? comp.ref : "")}" data-label="Reference #">Copy</button>
+            </div>
+            <div class="btn-stack" style="width:100%;margin-top:4px">
+              <button class="btn btn-primary" id="btn-track-new">Track this complaint</button>
+              <button class="btn btn-secondary" id="btn-back-hist">Back to history</button>
+            </div>
+          </div>
+        `;
+        bindCopyButtons(main);
+        document.getElementById("btn-track-new").addEventListener("click", () => navigate("complaint_detail", { selectedComplaintRef: comp.ref }));
+        document.getElementById("btn-back-hist").addEventListener("click", () => navigate("history", { resetStack: true }));
+      }
+
+      function renderComplaintsList(main) {
+        const q = state.complaintSearch.trim().toLowerCase();
+        const list = state.complaints.filter(c =>
+          !q || c.ref.toLowerCase().includes(q) || c.recipient.toLowerCase().includes(q) || c.txnId.toLowerCase().includes(q)
+        );
+
+        main.innerHTML = `
+          <div class="search-box">
+            <span class="search-icon">${ICONS.search}</span>
+            <input type="text" id="comp-search" placeholder="Search ref #, name, or Txn ID" value="${escapeHtml(state.complaintSearch)}" aria-label="Search complaints" />
+            ${state.complaintSearch ? `<button class="clear-x" id="clear-comp-search" aria-label="Clear complaint search">${ICONS.close}</button>` : ""}
+          </div>
+
+          <div class="section-label"><span>Tracked (${list.length})</span></div>
+
+          ${list.length === 0 ? `
+            <div class="state-box">
+              <div class="state-icon">${ICONS.search}</div>
+              <h3>No complaint matches this reference</h3>
+              <p>Check the format (<code>UPI-RES-2026-XXXX</code>). Only complaints saved in this browser session appear here.</p>
+              <button class="btn btn-secondary btn-sm" id="btn-show-all-comp">Show all complaints</button>
+            </div>
+          ` : `
+            <div class="txn-list">
+              ${list.map(c => `
+                <button class="txn-item" data-ref="${escapeHtml(c.ref)}">
+                  <div class="avatar needs_info" aria-hidden="true">CR</div>
+                  <div class="txn-mid">
+                    <div class="txn-name tabular">${escapeHtml(c.ref)}</div>
+                    <div class="txn-meta">${escapeHtml(c.recipient)} · ${escapeHtml(c.category)}</div>
+                    <div class="txn-tags">
+                      <span class="badge badge-pending">● ${escapeHtml(c.status)}</span>
+                      <span class="debit-note">Updated ${escapeHtml(c.updatedAt)}</span>
+                    </div>
+                  </div>
+                  <div class="txn-right"><div class="txn-amt tabular">${formatINR(c.amount)}</div></div>
+                </button>
+              `).join("")}
+            </div>
+          `}
+        `;
+
+        const ci = document.getElementById("comp-search");
+        ci.addEventListener("input", e => {
+          state.complaintSearch = e.target.value;
+          const pos = e.target.selectionStart;
+          render();
+          const next = document.getElementById("comp-search");
+          if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+        });
+        const cc = document.getElementById("clear-comp-search");
+        if (cc) cc.addEventListener("click", () => { state.complaintSearch = ""; render(); });
+        const sa = document.getElementById("btn-show-all-comp");
+        if (sa) sa.addEventListener("click", () => { state.complaintSearch = ""; render(); });
+        main.querySelectorAll("[data-ref]").forEach(b => b.addEventListener("click", () => navigate("complaint_detail", { selectedComplaintRef: b.dataset.ref })));
+      }
+
+      function renderComplaintDetail(main) {
+        const comp = findComplaint(state.selectedComplaintRef);
+        if (!comp) { renderErrorCard(main, "complaint_not_found"); return; }
+
+        main.innerHTML = `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px">
+              <span class="badge badge-pending">● ${escapeHtml(comp.status)}</span>
+              <span class="badge badge-neutral">Simulated</span>
+            </div>
+            <div class="ref-box" style="margin-bottom:9px">
+              <div>
+                <div style="font-size:11px;color:var(--text-secondary);font-weight:600">Reference number</div>
+                <div class="ref-num tabular">${escapeHtml(comp.ref)}</div>
+              </div>
+              <button class="copy-btn" data-copy="${escapeHtml(comp.ref)}" data-label="Reference #">Copy</button>
+            </div>
+            <div class="kv-list">
+              <div class="kv-row"><span class="kv-key">Payment</span><span class="kv-val">${escapeHtml(comp.recipient)}</span></div>
+              <div class="kv-row"><span class="kv-key">Amount</span><span class="kv-val tabular">${formatINR(comp.amount)}</span></div>
+              <div class="kv-row"><span class="kv-key">Linked Txn ID</span><span class="kv-val tabular">${escapeHtml(comp.txnId)}</span></div>
+              <div class="kv-row"><span class="kv-key">Issue</span><span class="kv-val">${escapeHtml(comp.category)}</span></div>
+              <div class="kv-row"><span class="kv-key">Submitted</span><span class="kv-val tabular">${escapeHtml(comp.submittedAt)}</span></div>
+              <div class="kv-row"><span class="kv-key">Last updated</span><span class="kv-val tabular">${escapeHtml(comp.updatedAt)}</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-h">Timeline</h2>
+            <div class="timeline">
+              ${comp.timeline.map(s => `
+                <div class="tl-item ${s.state}">
+                  <div class="tl-dot">${s.state === "done" ? "✓" : s.state === "current" ? "●" : ""}</div>
+                  <div>
+                    <div class="tl-title">${escapeHtml(s.label)}</div>
+                    <div class="tl-sub">${escapeHtml(s.sub)}</div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-h">Resolution notes</h2>
+            <p class="card-p">${escapeHtml(comp.notes)}</p>
+            <p class="subtle-foot" style="margin-top:6px"><strong>Your note:</strong> "${escapeHtml(comp.description)}"</p>
+          </div>
+
+          <div class="btn-stack">
+            <button class="btn btn-primary" id="cd-copy-all">Copy details for bank</button>
+            <button class="btn btn-secondary" id="cd-open-txn">View linked payment</button>
+          </div>
+        `;
+
+        bindCopyButtons(main);
+        document.getElementById("cd-copy-all").addEventListener("click", () => {
+          copyText(`Complaint Ref: ${comp.ref} | Txn ID: ${comp.txnId} | ${comp.recipient} | ${formatINR(comp.amount)} | Status: ${comp.status}`, "Complaint details");
+        });
+        document.getElementById("cd-open-txn").addEventListener("click", () => navigate("details", { selectedTxnId: comp.txnId }));
+      }
+
+      function renderStatesHub(main) {
+        const items = [
+          ["txn_not_found", "1. Transaction not found", "Search mismatch or invalid ID"],
+          ["complaint_not_found", "2. Complaint not found", "Invalid reference number lookup"],
+          ["load_error", "3. Unable to load details", "Temporary failure with Retry button"],
+          ["duplicate", "4. Duplicate complaint blocked", "Open ticket already exists"],
+          ["missing_info", "5. Missing information", "Incomplete record without UTR"],
+          ["empty_history", "6. No transaction history", "First-time empty list"]
+        ];
+
+        main.innerHTML = `
+          <div class="callout callout-info">
+            <span class="callout-icon">${ICONS.info}</span>
+            <div>Tap any screen below to check recovery wording and actions across all 6 edge states.</div>
+          </div>
+
+          <div class="state-grid">
+            ${items.map(([k, title, sub]) => `
+              <button class="state-trigger" data-preview="${k}">
+                <div><strong>${title}</strong><small>${sub}</small></div>
+                ${ICONS.arrowRight}
+              </button>
+            `).join("")}
+          </div>
+
+          <div class="card card-tight" style="display:flex;flex-direction:column;gap:8px">
+            <div class="card-h" style="margin:0">Demo controls</div>
+            <label class="checkbox-row" for="fail-sim">
+              <input type="checkbox" id="fail-sim" ${state.simulateSubmitFail ? "checked" : ""} />
+              <span>Simulate a submit error on the complaint form (checks draft preservation).</span>
+            </label>
+            <button class="btn btn-danger-outline btn-sm" style="width:100%" id="btn-reset-demo">Reset demo data & saved complaints</button>
+          </div>
+        `;
+
+        main.querySelectorAll("[data-preview]").forEach(b => b.addEventListener("click", () => {
+          const k = b.dataset.preview;
+          if (k === "empty_history") { state.emptyHistoryDemo = true; navigate("history", { resetStack: true }); }
+          else navigate("error_preview", { errorPreviewKey: k });
+        }));
+        document.getElementById("fail-sim").addEventListener("change", e => { state.simulateSubmitFail = e.target.checked; });
+        document.getElementById("btn-reset-demo").addEventListener("click", () => {
+          state.complaints = JSON.parse(JSON.stringify(DEFAULT_COMPLAINTS));
+          state.emptyHistoryDemo = false;
+          state.search = "";
+          state.filter = "all";
+          state.complaintSearch = "";
+          state.simulateSubmitFail = false;
+          saveComplaints();
+          showToast("Demo data reset");
+        });
+      }
+
+      function renderErrorCard(main, key) {
+        if (key === "txn_not_found") {
+          main.innerHTML = `
+            <div class="state-box">
+              <div class="state-icon">${ICONS.search}</div>
+              <h3>We couldn't find this transaction</h3>
+              <p>Check the spelling, name, or Transaction ID and try again. If you just paid, check your bank SMS for the latest status.</p>
+              <button class="btn btn-primary" id="err-act">Back to payment history</button>
+            </div>`;
+          document.getElementById("err-act").addEventListener("click", () => { state.search = ""; state.filter = "all"; navigate("history", { resetStack: true }); });
+        } else if (key === "complaint_not_found") {
+          main.innerHTML = `
+            <div class="state-box">
+              <div class="state-icon">${ICONS.search}</div>
+              <h3>No complaint matches this reference</h3>
+              <p>Check the format (<code>UPI-RES-2026-XXXX</code>). Only simulated complaints in this browser session appear here.</p>
+              <button class="btn btn-primary" id="err-act">Show all complaints</button>
+            </div>`;
+          document.getElementById("err-act").addEventListener("click", () => { state.complaintSearch = ""; navigate("complaints", { resetStack: true }); });
+        } else if (key === "load_error") {
+          main.innerHTML = `
+            <div class="state-box">
+              <div class="state-icon err">${ICONS.warn}</div>
+              <h3>Couldn't load transaction details</h3>
+              <p>There was a temporary issue loading this screen. Your money is not affected by this error—please try again.</p>
+              <div class="btn-stack" style="width:100%">
+                <button class="btn btn-primary" id="err-retry">Retry</button>
+                <button class="btn btn-secondary" id="err-back">Back to history</button>
+              </div>
+            </div>`;
+          document.getElementById("err-retry").addEventListener("click", () => { showToast("Loaded sample payment"); navigate("details", { selectedTxnId: "TXN26122901" }); });
+          document.getElementById("err-back").addEventListener("click", () => navigate("history", { resetStack: true }));
+        } else if (key === "duplicate") {
+          const existing = findOpenComplaintForTxn(state.selectedTxnId) || state.complaints[0];
+          main.innerHTML = `
+            <div class="state-box">
+              <div class="state-icon warn">${ICONS.clock}</div>
+              <h3>A complaint is already open</h3>
+              <p>You already reported this payment on <strong>${escapeHtml(existing.submittedAt)}</strong> (${escapeHtml(existing.ref)}). Track the open ticket instead of filing a duplicate.</p>
+              <div class="btn-stack" style="width:100%">
+                <button class="btn btn-primary" id="err-track">Track existing complaint</button>
+                <button class="btn btn-secondary" id="err-back">Back to details</button>
+              </div>
+            </div>`;
+          document.getElementById("err-track").addEventListener("click", () => navigate("complaint_detail", { selectedComplaintRef: existing.ref }));
+          document.getElementById("err-back").addEventListener("click", () => navigate("details", { selectedTxnId: existing.txnId }));
+        } else if (key === "missing_info") {
+          main.innerHTML = `
+            <div class="state-box">
+              <div class="state-icon info">${ICONS.info}</div>
+              <h3>Some transaction details are unavailable</h3>
+              <p>The 12-digit UTR, debit confirmation, and receiver bank response could not be retrieved. Check your bank SMS first.</p>
+              <div class="card" style="width:100%;text-align:left;background:var(--bg-app)">
+                <strong style="font-size:12.5px">Details to check in your bank app / SMS:</strong>
+                <ul class="step-list">
+                  <li>SMS alert showing debit or reversal</li>
+                  <li>Exact amount, date, and time</li>
+                  <li>12-digit UTR / RRN (if visible)</li>
+                </ul>
+              </div>
+              <div class="btn-stack" style="width:100%">
+                <button class="btn btn-primary" id="err-manual">Open partial record (₹3,200)</button>
+                <button class="btn btn-secondary" id="err-hist">Back to history</button>
+              </div>
+            </div>`;
+          document.getElementById("err-manual").addEventListener("click", () => navigate("details", { selectedTxnId: "TXN26122803" }));
+          document.getElementById("err-hist").addEventListener("click", () => navigate("history", { resetStack: true }));
+        } else {
+          renderErrorCard(main, "txn_not_found");
+        }
+      }
+
+      function renderModal() {
+        const root = document.getElementById("modal-root");
+        if (!state.modal) { root.innerHTML = ""; return; }
+
+        if (state.modal === "confirm_complaint") {
+          const txn = findTxn(state.selectedTxnId) || DEFAULT_TRANSACTIONS[0];
+          root.innerHTML = `
+            <div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+              <div class="modal-sheet">
+                <h3 id="modal-title">Confirm complaint details</h3>
+                <p class="card-p" style="margin-bottom:10px">Make sure this is the right payment before submitting.</p>
+                <div class="card card-tight" style="background:var(--bg-app);margin-bottom:10px">
+                  <div class="kv-list">
+                    <div class="kv-row"><span class="kv-key">Receiver</span><span class="kv-val">${escapeHtml(txn.recipient)}</span></div>
+                    <div class="kv-row"><span class="kv-key">Amount</span><span class="kv-val tabular">${formatINR(txn.amount)}</span></div>
+                    <div class="kv-row"><span class="kv-key">Date</span><span class="kv-val tabular">${escapeHtml(txn.date)}</span></div>
+                    <div class="kv-row"><span class="kv-key">Txn ID</span><span class="kv-val tabular">${escapeHtml(txn.id)}</span></div>
+                    <div class="kv-row"><span class="kv-key">Issue</span><span class="kv-val">${escapeHtml(state.draft.category)}</span></div>
+                  </div>
+                </div>
+                <p class="subtle-foot" style="margin-bottom:10px">Simulated action only—saved in your browser, not sent to banks or NPCI.</p>
+                <div class="btn-stack">
+                  <button class="btn btn-primary" id="modal-confirm">Confirm & submit</button>
+                  <button class="btn btn-secondary" id="modal-cancel">Go back & edit</button>
+                </div>
+              </div>
+            </div>
+          `;
+          const cancelBtn = document.getElementById("modal-cancel");
+          const confirmBtn = document.getElementById("modal-confirm");
+          confirmBtn.focus();
+          cancelBtn.addEventListener("click", closeModal);
+          confirmBtn.addEventListener("click", () => {
+            if (state.simulateSubmitFail) {
+              state.modal = null;
+              state.draft.error = "Simulated submit error: your text was kept safe. Turn off the simulator in the States tab to submit.";
+              render();
+              showToast("Submit failed (simulated)");
+              return;
+            }
+            const ref = generateRef();
+            const ts = nowStamp();
+            state.complaints.unshift({
+              ref,
+              txnId: txn.id,
+              recipient: txn.recipient,
+              amount: txn.amount,
+              category: state.draft.category,
+              description: state.draft.description.trim(),
+              debitConfirmedByUser: state.draft.debitConfirmed,
+              status: "Submitted",
+              submittedAt: ts,
+              updatedAt: ts,
+              notes: "Simulated ticket saved locally. In a live app, updates would sync with your PSP bank and NPCI UDIR.",
+              timeline: [
+                { label: "Submitted", sub: `${ts} · Simulated`, state: "done" },
+                { label: "Under Review", sub: "Waiting for triage (simulated)", state: "upcoming" },
+                { label: "Bank / PSP check", sub: "Not connected in prototype", state: "upcoming" },
+                { label: "Resolved", sub: "Final bank update pending", state: "upcoming" }
+              ]
+            });
+            saveComplaints();
+            state.lastCreatedRef = ref;
+            state.modal = null;
+            navigate("complaint_success");
+          });
+        } else if (state.modal === "pick_txn") {
+          root.innerHTML = `
+            <div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pick-title">
+              <div class="modal-sheet">
+                <h3 id="pick-title">Choose a payment</h3>
+                <div class="txn-list" style="margin:10px 0">
+                  ${DEFAULT_TRANSACTIONS.map(t => {
+                    const m = statusMeta(t.status);
+                    return `
+                      <button class="txn-item" data-pick="${t.id}" style="min-height:56px">
+                        <div class="txn-mid">
+                          <div class="txn-name">${escapeHtml(t.recipient)}</div>
+                          <div class="txn-meta">${escapeHtml(t.date)} · ${m.label}</div>
+                        </div>
+                        <div class="txn-amt tabular">${formatINR(t.amount)}</div>
+                      </button>`;
+                  }).join("")}
+                </div>
+                <button class="btn btn-secondary" id="pick-close">Cancel</button>
+              </div>
+            </div>
+          `;
+          const closeBtn = document.getElementById("pick-close");
+          closeBtn.focus();
+          closeBtn.addEventListener("click", closeModal);
+          root.querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => {
+            state.modal = null;
+            openComplaintFlow(b.dataset.pick);
+          }));
+        }
+      }
+
+      function bindCopyButtons(container) {
+        container.querySelectorAll("[data-copy]").forEach(btn => {
+          btn.addEventListener("click", () => copyText(btn.dataset.copy, btn.dataset.label || "Value"));
+        });
+      }
+
+      function render() {
+        renderHeader();
+        renderNav();
+        const main = document.getElementById("app-main");
+        switch (state.screen) {
+          case "history": renderHistory(main); break;
+          case "details": renderDetails(main); break;
+          case "guidance": renderGuidance(main); break;
+          case "complaint": renderComplaintForm(main); break;
+          case "complaint_success": renderComplaintSuccess(main); break;
+          case "complaints": renderComplaintsList(main); break;
+          case "complaint_detail": renderComplaintDetail(main); break;
+          case "states": renderStatesHub(main); break;
+          case "error_preview": renderErrorCard(main, state.errorPreviewKey); break;
+          default: renderHistory(main);
+        }
+        renderModal();
+      }
+
+      function applyRoute(routeStr) {
+        const clean = (routeStr || "").replace(/^#/, "");
+        if (!clean || clean === "history") { navigate("history", { resetStack: true, skipHash: true }); return; }
+        const [view, arg] = clean.split(":");
+        if (view === "details" && arg) navigate("details", { selectedTxnId: arg, skipHash: true });
+        else if (view === "guidance" && arg) navigate("guidance", { selectedTxnId: arg, skipHash: true });
+        else if (view === "complaint" && arg) { state.selectedTxnId = arg; navigate("complaint", { skipHash: true }); }
+        else if (view === "complaint_detail" && arg) navigate("complaint_detail", { selectedComplaintRef: arg, skipHash: true });
+        else if (view === "error" && arg) navigate("error_preview", { errorPreviewKey: arg, skipHash: true });
+        else if (view === "complaints" || view === "states") navigate(view, { resetStack: true, skipHash: true });
+        else navigate("history", { resetStack: true, skipHash: true });
+      }
+
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && state.modal) closeModal();
+      });
+
+      document.getElementById("nav-history").addEventListener("click", () => navigate("history", { resetStack: true }));
+      document.getElementById("nav-complaints").addEventListener("click", () => navigate("complaints", { resetStack: true }));
+      document.getElementById("nav-states").addEventListener("click", () => navigate("states", { resetStack: true }));
+
+      document.querySelectorAll("[data-jump]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.emptyHistoryDemo = false;
+          applyRoute(btn.dataset.jump);
+        });
+      });
+
+      if (window.location.search.includes("embed=1")) {
+        document.getElementById("stage").classList.add("embed");
+      }
+
+      window.addEventListener("hashchange", () => applyRoute(window.location.hash));
+      applyRoute(window.location.hash);
+    })();
+  </script>
+</body>
+</html>
